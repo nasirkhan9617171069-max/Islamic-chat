@@ -1,0 +1,215 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Islamic AI Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a535c;
+            --secondary: #4ecdc4;
+            --accent: #ff6b6b;
+            --bg: #f0f2f5;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .chat-card {
+            width: 95%;
+            max-width: 450px;
+            height: 85vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .sect-box {
+            display: flex;
+            padding: 10px;
+            background: #f8f9fa;
+            gap: 10px;
+        }
+
+        .sect-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .sect-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        #chat-window {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #fafafa;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            align-self: flex-end;
+            background: var(--secondary);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-msg {
+            align-self: flex-start;
+            background: #e9ecef;
+            color: #2c3e50;
+            border-bottom-left-radius: 2px;
+            white-space: pre-line;
+        }
+
+        .input-area {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 1px solid #ddd;
+            border-radius: 30px;
+            outline: none;
+        }
+
+        button#send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .loader {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chat-card">
+    <div class="header">
+        <h2 style="margin:0; font-size: 1.2rem;">Islamic AI Assistant</h2>
+        <small>Quran & Sunnah Authenticated</small>
+    </div>
+
+    <div class="sect-box">
+        <button id="sunni-btn" class="sect-btn active" onclick="setSect('Sunni')">SUNNI</button>
+        <button id="shia-btn" class="sect-btn" onclick="setSect('Shia')">SHIA</button>
+    </div>
+
+    <div id="chat-window">
+        <div class="msg ai-msg">Assalamu Alaikum! Main aapki kaise madad kar sakta hoon? (Apna sawal kisi bhi zubaan mein likhein)</div>
+    </div>
+
+    <div id="loading" style="text-align:center; display:none; padding:5px;">
+        <small>AI is thinking...</small>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Yahan sawal likhein..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+</div>
+
+<script>
+    let currentSect = "Sunni";
+
+    function setSect(sect) {
+        currentSect = sect;
+        document.getElementById('sunni-btn').classList.toggle('active', sect === 'Sunni');
+        document.getElementById('shia-btn').classList.toggle('active', sect === 'Shia');
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const chatWindow = document.getElementById('chat-window');
+        const loader = document.getElementById('loading');
+        
+        if (!input.value.trim()) return;
+
+        const userText = input.value;
+        input.value = "";
+
+        // User Message Display
+        chatWindow.innerHTML += `<div class="msg user-msg">${userText}</div>`;
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+
+        // Show Loader
+        loader.style.display = "block";
+
+        try {
+            // Pydroid server connection (8080 port)
+            const response = await fetch('http://127.0.0.1:8080/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    question: userText, 
+                    sect: currentSect 
+                })
+            });
+
+            const data = await response.json();
+            
+            // AI Message Display
+            chatWindow.innerHTML += `<div class="msg ai-msg">${data.answer}</div>`;
+        } catch (error) {
+            chatWindow.innerHTML += `<div class="msg ai-msg" style="color:red;">Error: Backend server (Pydroid) chalu nahi hai ya connection blocked hai.</div>`;
+        } finally {
+            loader.style.display = "none";
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+    }
+</script>
+
+</body>
+</html>
